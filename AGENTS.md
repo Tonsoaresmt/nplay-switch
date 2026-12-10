@@ -1,6 +1,6 @@
 # Continuidade para agentes
 
-## Publicacao .64 AUTORIZADA — 10/12/2026, em andamento
+## Publicacao .64 CONFIRMADA — 10/12/2026
 
 - Usuario respondeu "okay sobe" apos resumo da correcao/validacao local.
   Codigo e artefatos .64 autorizados para GitHub/atualizador. Nao reconstruir.
@@ -13,6 +13,16 @@
   NRO final SHA d8eaaf47c36072fc25f471562300ec5cc081622345a9e4ce0840068295ac6d0d,
   24319823B, suite final completa aprovada. Notas docs/RELEASE_0_12_64.md.
   Conferir tag/assets em draft e download publico integral apos promover.
+- CONCLUIDO: v0.12.64 publica/latest, nao draft/prerelease, release476782651,
+  publicada10/12/2026 14:19:58UTC (11:19:58Brasilia). Tag aponta ao build/commit
+  0a2fcff3d53552344208c7ab787e000fe219e777. Branch/tag enviados semforce.
+- Download INTEGRAL autenticado do draft e depois publico SEMautenticacao,
+  APIlatest publica e sidecar76B conferidos:24319823B/SHA
+  d8eaaf47c36072fc25f471562300ec5cc081622345a9e4ce0840068295ac6d0d.
+  Provas ignoradas build/release-0.12.64-*-check. Sem source/rebuild apos prova.
+- .64 supera o draft .63, que foi preservado; NAO promover .63 por instrucoes
+  historicas abaixo. Atualizador pode detectar .64. Hardware ainda pendente.
+  URL https://github.com/Tonsoaresmt/nplay-switch/releases/tag/v0.12.64
 
 ## Transicao de episodios .64 — 10/12/2026, SOMENTE LOCAL
 

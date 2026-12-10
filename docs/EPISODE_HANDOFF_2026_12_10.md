@@ -111,3 +111,23 @@ registra a intermitencia do ambiente sem classificar o primeiro run como verde.
 4. Se falhar, conservar versao, obra/T/E e traces novos: `sync/session-stop`,
    `sync/exit-cancel`, `sync/stop-cancel`, `sync/completion-finished`, eventos
    `episodes/next`, `episodes/opening-failed` e resumo terminal do demux.
+
+## Publicacao autorizada e concluida
+
+Depois do resumo local, usuario autorizou "okay sobe". API de saude confirmou
+em producao `e7e34ed1e1578b7fc35d0155719348762e00776a`, igual ao main remoto e
+descendente de `1c60ef4f` (10 commits adiante); rotas exata/new_session presentes
+nesse codigo. Nenhum deploy ou reinicio foi necessario nesta publicacao.
+
+Release [v0.12.64](https://github.com/Tonsoaresmt/nplay-switch/releases/tag/v0.12.64)
+publica/latest, nao draft/prerelease, ID476782651, publicada em 10/12/2026
+14:19:58 UTC (11:19:58 Sao Paulo). Tag/build aponta a
+`0a2fcff3d53552344208c7ab787e000fe219e777`; branch/tag enviados atomicamente
+sem force. Binarios nao entraram no Git.
+
+Download integral do draft e publico SEM autenticao depois da promocao,
+API latest e sidecar76B conferidos iguais ao NRO validado:24319823B/SHA
+`d8eaaf47c36072fc25f471562300ec5cc081622345a9e4ce0840068295ac6d0d`.
+Nenhum codigo do app/rebuild depois da validacao. A .64 supera o rascunho .63,
+preservado e nao promovido. Publicacao permite deteccao pelo atualizador,
+mas nao substitui o teste fisico descrito acima.
