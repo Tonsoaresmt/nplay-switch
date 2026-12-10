@@ -103,6 +103,9 @@ void pui_draw(SDL_Renderer *ren, const PlayerHud *hud, Uint32 now);
 // Tela de preparacao/recuperacao com anel animado (sem quadro de video).
 void pui_draw_loading(SDL_Renderer *ren, const char *title, const char *headline,
                       const char *detail, Uint32 now, int warning);
+// Joined cleanup preserves input for the next screen; no cancel action here.
+void pui_draw_finishing(SDL_Renderer *ren, const char *title, const char *headline,
+                        const char *detail, Uint32 now);
 
 // Ultimo quadro do video usado como fundo da tela de espera durante seek ou
 // troca de faixa (reabertura). NULL volta a tela cheia de preparacao.

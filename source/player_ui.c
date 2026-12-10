@@ -835,8 +835,8 @@ static SDL_Texture *g_loading_backdrop = NULL;
 
 void pui_set_loading_backdrop(SDL_Texture *frame) { g_loading_backdrop = frame; }
 
-void pui_draw_loading(SDL_Renderer *r, const char *title, const char *headline,
-                      const char *detail, Uint32 now, int warning) {
+static void draw_loading(SDL_Renderer *r, const char *title, const char *headline,
+                          const char *detail, Uint32 now, int warning, int cancellable) {
     if (!r) return;
     if (g_loading_backdrop) {
         // Seek/troca de faixa: mantem a imagem na tela, como o player do site,
@@ -854,7 +854,7 @@ void pui_draw_loading(SDL_Renderer *r, const char *title, const char *headline,
         text_center_a(r, headline && headline[0] ? headline : "Carregando", (int)bx, (int)by + 54,
                       K_WHITE, ST_NORMAL, 1.0f);
         (void)title; (void)detail;
-        text_center_a(r, "B  Cancelar", (int)bx, 652, K_DIM, ST_SMALL, 1.0f);
+        if (cancellable) text_center_a(r, "B  Cancelar", (int)bx, 652, K_DIM, ST_SMALL, 1.0f);
         return;
     }
     SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
@@ -876,5 +876,15 @@ void pui_draw_loading(SDL_Renderer *r, const char *title, const char *headline,
         text_a(r, title, (int)cx - w / 2, 442, K_MUTED, ST_NORMAL, 1.0f, 900);
     }
     if (detail && detail[0]) text_center_a(r, detail, (int)cx, 482, K_DIM, ST_SMALL, 1.0f);
-    text_center_a(r, "B  Cancelar", (int)cx, 652, K_DIM, ST_SMALL, 1.0f);
+    if (cancellable) text_center_a(r, "B  Cancelar", (int)cx, 652, K_DIM, ST_SMALL, 1.0f);
+}
+
+void pui_draw_loading(SDL_Renderer *r, const char *title, const char *headline,
+                      const char *detail, Uint32 now, int warning) {
+    draw_loading(r, title, headline, detail, now, warning, 1);
+}
+
+void pui_draw_finishing(SDL_Renderer *r, const char *title, const char *headline,
+                        const char *detail, Uint32 now) {
+    draw_loading(r, title, headline, detail, now, 0, 0);
 }

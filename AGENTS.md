@@ -1,5 +1,48 @@
 # Continuidade para agentes
 
+## Publicacao .64 AUTORIZADA — 10/12/2026, em andamento
+
+- Usuario respondeu "okay sobe" apos resumo da correcao/validacao local.
+  Codigo e artefatos .64 autorizados para GitHub/atualizador. Nao reconstruir.
+- /api/health confirmou backend e7e34ed1e1578b7fc35d0155719348762e00776a,
+  igual ao main remoto e10commits adiante de1c60ef4f. Compare confirma ancestral;
+  arquivo stream.js nesse commit conserva STOP porSID e new_session. Nenhum
+  deploy/restart/conta/DB necessario ou executado nesta rodada.
+- Branch remota hardening em afc16fb, igual a base local; latest publico .62,
+  .63 ainda draft457107779. Publicar .64 direto como sucessora, preservando .63.
+  NRO final SHA d8eaaf47c36072fc25f471562300ec5cc081622345a9e4ce0840068295ac6d0d,
+  24319823B, suite final completa aprovada. Notas docs/RELEASE_0_12_64.md.
+  Conferir tag/assets em draft e download publico integral apos promover.
+
+## Transicao de episodios .64 — 10/12/2026, SOMENTE LOCAL
+
+- Mesmo checkout/branch, base afc16fb. Usuario pediu investigar congelamento na
+  passagem automatica e otimizar preservando comportamento; informou "a ultima"
+  sem numero/obra/trace. Nao atribuir o incidente fisico sem evidencia atual.
+- Reproduzidos STOP herdando cancel do progresso e retomada de capas dentro da
+  cadeia. Agora STOP tem token/budget proprio, join com animacao; capas so voltam
+  ao fim da cadeia. Finalizacao item-watched sai do renderer para worker joined,
+  mantendo POST unico/timeout3s-6s e sucesso necessario para concluido local.
+- Novo test_episode_handoff: C real extraido/pthreads reais, HTTP/SDL fake,
+  progresso/STOP lentos, render, sucesso/falha/OOM, SID e100handoffs. Positivo
+  integrado ao validador. --baseline e --baseline --memory-only falham como
+  esperado na base afc16fb; negativos NAO sao aprovacao. Focados passaram.
+- Candidato0.12.64 LOCAL; build ARM64 integral make-B/-Werror e validador FINAL
+  COMPLETO SEMSkipMediaFixtures passaram exit0. Logs build/build-0.12.64-handoff.log
+  e build/validate-0.12.64-handoff-final.log. NRO24319823B/SHA256
+  d8eaaf47c36072fc25f471562300ec5cc081622345a9e4ce0840068295ac6d0d,
+  igual antes/depois da suite; nenhum source/app/rebuild depois. .63 original
+  NRO/ELF/NACP/sidecar preservados em build/preserved-0.12.63-draft e SHA NRO
+  4f287b3a1df2b22900ba2eb79a719e5be943039c710ac13a02f9bc1f20271002 conferido.
+  Nenhum backend/conta/R2/release/tag/push alterado; nao publicar automaticamente.
+- Primeira suite parou em timeout10s do teste seek_controls; isolado passou sem
+  mudar codigo/prazo/assertions, medicao219ms/200kacoes. Segunda suite inteira
+  passou inalterada. Contrato usou backend1c60ef4f viaNPLAY_BACKEND_ROOT pois
+  C:/iptv vazio; implantacao nao verificada. .64 herda dependencia backend da .63.
+- Relatorio docs/EPISODE_HANDOFF_2026_12_10.md inclui achados restantes e roteiro
+  fisico. Sem teste Horizon/NVTEGRA/Wi-Fi/maratona. Budgets sao cooperativos,
+  nao prometer prazo absoluto nem ausencia de todo travamento.
+
 ## Publicacao .63 PREPARADA, aguardando backend — 24/11/2026
 
 - Servidor: npm test COMPLETO/check/diff passaram. Codigo enviado por push

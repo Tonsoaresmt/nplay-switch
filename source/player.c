@@ -1523,6 +1523,8 @@ typedef struct {
     SDL_atomic_t pipeline_ready;
     SDL_atomic_t final_progress;
     SDL_atomic_t cancel_io;
+    SDL_atomic_t stop_started;
+    SDL_atomic_t stop_cancel_io;
     SDL_atomic_t finished;
     PlayerProgressCallback progress_cb;
     PlayerStartedCallback started_cb;
@@ -4963,9 +4965,15 @@ static int playback_heartbeat_thread(void *userdata) {
             last_saved_pos = final_pos;
     }
     int session_id = SDL_AtomicGet(&hb->session_id);
-    if (session_id > 0 && hb->stop_cb)
-        hb->stop_cb(hb->item_id, session_id, &hb->cancel_io,
-                    hb->callback_userdata);
+    if (session_id > 0 && hb->stop_cb) {
+        // A slow progress/heartbeat may already have been cancelled. Closing
+        // this exact SID needs its own budget, never that cancelled token.
+        SDL_AtomicSet(&hb->stop_started, 1);
+        int stopped = hb->stop_cb(hb->item_id, session_id, &hb->stop_cancel_io,
+                                 hb->callback_userdata);
+        diag_player_event("sync", "session-stop", "ok=%d cancelled=%d",
+                          stopped == 0, SDL_AtomicGet(&hb->stop_cancel_io));
+    }
     (void)last_saved_pos;
     SDL_AtomicSet(&hb->finished, 1);
     return 0;
@@ -5309,14 +5317,32 @@ int player_run(SDL_Renderer *ren, SDL_Joystick *joy, PlayerRequest *request, Pla
     if (heartbeat) {
         SDL_AtomicSet(&hb.running, 0);
         Uint32 sync_started = SDL_GetTicks();
-        while (!SDL_AtomicGet(&hb.finished) &&
-               !player_sync_exit_should_cancel(SDL_GetTicks() - sync_started, 0))
-            SDL_Delay(10);
-        if (!SDL_AtomicGet(&hb.finished)) {
-            diag_player_event("sync", "exit-cancel",
-                              "waited=%u pos=%d", SDL_GetTicks() - sync_started,
-                              SDL_AtomicGet(&hb.current_pos));
-            SDL_AtomicSet(&hb.cancel_io, 1);
+        Uint32 stop_started_tick = 0;
+        int saw_stop = 0, progress_cancelled = 0, stop_cancelled = 0;
+        while (!SDL_AtomicGet(&hb.finished)) {
+            Uint32 now = SDL_GetTicks();
+            if (!progress_cancelled && player_sync_exit_should_cancel(now - sync_started, 0)) {
+                SDL_AtomicSet(&hb.cancel_io, 1);
+                progress_cancelled = 1;
+                diag_player_event("sync", "exit-cancel", "waited=%u pos=%d",
+                                  now - sync_started, SDL_AtomicGet(&hb.current_pos));
+            }
+            if (SDL_AtomicGet(&hb.stop_started)) {
+                if (!saw_stop) { saw_stop = 1; stop_started_tick = now; }
+                if (!stop_cancelled && player_sync_exit_should_cancel(now - stop_started_tick, 0)) {
+                    SDL_AtomicSet(&hb.stop_cancel_io, 1);
+                    stop_cancelled = 1;
+                    diag_player_event("sync", "stop-cancel", "waited=%u", now - stop_started_tick);
+                }
+            }
+            // Keep the render thread alive without consuming the input meant
+            // for the next screen. Worker/stack/identity stay owned until join.
+            SDL_PumpEvents();
+            pui_draw_finishing(ren, request->title, "Finalizando reproducao",
+                             "Salvando seu ponto e encerrando a sessao...",
+                             now);
+            SDL_RenderPresent(ren);
+            SDL_Delay(16);
         }
         SDL_WaitThread(heartbeat, NULL);
         diag_player_event("sync", "exit-finished", "ms=%u",

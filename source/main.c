@@ -23,6 +23,7 @@
 #include "cJSON.h"
 #include "update.h"
 #include "player.h"
+#include "player_ui.h"
 #include "api.h"
 #include "diag.h"
 #include "catalog_fetch.h"
@@ -960,11 +961,11 @@ static void playback_memory_enter(void) {
 static int g_playback_chain = 0;
 
 static void playback_memory_leave(void) {
-    cover_resume_after_playback();
     // O player descarta as landings para liberar memoria ao HLS. Recarregue a
     // aba atual assim que ele termina, enquanto o detalhe ainda esta aberto:
     // esperar o usuario apertar B produzia uma tela vazia de "Carregando".
     if (g_playback_chain > 0) return;
+    cover_resume_after_playback();
     if (g_tab <= TAB_SAGAS && !g_land) load_landing(g_tab);
 }
 
@@ -981,6 +982,42 @@ static int on_player_progress(int item_id, int pos, int dur,
     return saved ? 0 : -1;
 }
 
+typedef struct {
+    int item_id, saved;
+    SDL_atomic_t done;
+} PlaybackCompletionPoll;
+
+static int playback_completion_thread(void *opaque) {
+    PlaybackCompletionPoll *poll = opaque;
+    poll->saved = api_mark_watched(poll->item_id) == 0;
+    SDL_AtomicSet(&poll->done, 1);
+    return 0;
+}
+
+static int mark_watched_with_animation(int item_id) {
+    PlaybackCompletionPoll poll = { .item_id = item_id };
+    SDL_Thread *thread = SDL_CreateThread(playback_completion_thread, "play-complete", &poll);
+    if (!thread) {
+        diag_player_event("sync", "completion-thread-unavailable", "item=%d", item_id);
+        return 0; // Never run HTTP on the renderer, even under memory pressure.
+    }
+    Uint32 began = SDL_GetTicks();
+    while (!SDL_AtomicGet(&poll.done)) {
+        // Preserve pending B/quit for the next screen, without freezing SDL.
+        SDL_PumpEvents();
+        pui_draw_finishing(gRen, NULL, "Finalizando episodio",
+                           "Salvando o episodio concluido...", SDL_GetTicks());
+        SDL_RenderPresent(gRen);
+        SDL_Delay(16);
+    }
+    // The API keeps its existing 3s/6s timeout, ownership and single POST.
+    // No detached worker may outlive the borrowed stack or account identity.
+    SDL_WaitThread(thread, NULL);
+    diag_player_event("sync", "completion-finished", "item=%d saved=%d ms=%u",
+                      item_id, poll.saved, SDL_GetTicks() - began);
+    return poll.saved;
+}
+
 // HLS pode chegar ao EOF sem duracao conhecida. Nesse caso, /progress deixa
 // o item em Continuar assistindo mesmo apos a reproducao completa.
 static int finalize_natural_playback(int item_id, const PlayerResult *result,
@@ -989,7 +1026,7 @@ static int finalize_natural_playback(int item_id, const PlayerResult *result,
     if (!player_eof_complete(result->position, result->duration, 0)) return 0;
     if (sync && sync->completed && sync->item_id == item_id) return 1;
     if (item_id <= 0 || result->position <= 5) return 0;
-    int saved = api_mark_watched(item_id) == 0;
+    int saved = mark_watched_with_animation(item_id);
     if (sync) {
         sync->item_id = item_id;
         sync->saved = saved;

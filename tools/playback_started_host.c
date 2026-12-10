@@ -19,6 +19,7 @@ Uint32 SDL_GetTicks(void){return ticks;}
 void SDL_Delay(Uint32 ms){ticks+=ms;if(ready_at && ticks>=ready_at)ready_flag->value=1;
  if(cancelled_at && ticks>=cancelled_at)cancel_flag->value=1;
  if(ticks>=stop_at)running_flag->value=0;}
+static void diag_player_event(const char*a,const char*b,const char*f,...){(void)a;(void)b;(void)f;}
 #include "playback_started.inc"
 static int calls,failures;
 static Uint32 called_at[4];

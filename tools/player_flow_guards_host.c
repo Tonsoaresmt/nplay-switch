@@ -30,7 +30,7 @@ enum {EXIT_REASON_NATURAL,EXIT_REASON_USER};
 typedef struct {int reason,presented_frame;double position,duration;} PlayerResult;
 typedef struct {int item_id,saved,completed;} PlaybackSyncStatus;
 static int marked;
-static int api_mark_watched(int id){(void)id;marked++;return 0;}
+static int mark_watched_with_animation(int id){(void)id;marked++;return 1;}
 #include "flow_guards_finalize.inc"
 #define AVERROR_EOF (-541478725)
 #define AVERROR(x) (-(x))

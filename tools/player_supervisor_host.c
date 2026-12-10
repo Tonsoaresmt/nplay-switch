@@ -45,12 +45,14 @@ static int SDL_AtomicGet(SDL_atomic_t *a) { return a->value; }
 static Uint32 SDL_GetTicks(void) { return tick; }
 static void SDL_Delay(unsigned ms) { tick += ms; }
 static void SDL_FlushEvent(int type) { (void)type; }
+static void SDL_PumpEvents(void) {}
 static int SDL_PollEvent(SDL_Event *e) { (void)e; return 0; }
 static int playback_heartbeat_thread(void *ud) { (void)ud; return 0; }
 static SDL_Thread *SDL_CreateThread(int (*fn)(void *), const char *name, void *ud) { (void)fn; (void)name; (void)ud; return NULL; }
 static void SDL_WaitThread(SDL_Thread *t, int *rc) { (void)t; (void)rc; }
 static void SDL_RenderPresent(SDL_Renderer *r) { (void)r; }
 static void pui_draw_loading(SDL_Renderer *r, ...) { (void)r; }
+static void pui_draw_finishing(SDL_Renderer *r, ...) { (void)r; }
 static void diag_player_event(const char *a, const char *b, const char *fmt, ...) { (void)a; (void)b; (void)fmt; }
 static void diag_player_begin(int a, int b, int c, const char *d, const char *e) { (void)a; (void)b; (void)c; (void)d; (void)e; }
 static void diag_player_finish(int rc) { (void)rc; }

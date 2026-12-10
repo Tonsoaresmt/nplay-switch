@@ -429,6 +429,8 @@ $nm = $env:TARGET_NM
 if ($LASTEXITCODE -ne 0) { throw 'Reautenticacao reaplicou respostas/cache de identidade antiga.' }
 & node tools/test_session_stop.mjs
 if ($LASTEXITCODE -ne 0) { throw 'Encerramento exato da sessao perdeu SID/ownership ou voltou ao stop amplo.' }
+& node tools/test_episode_handoff.mjs
+if ($LASTEXITCODE -ne 0) { throw 'Transicao entre episodios perdeu STOP independente, join responsivo ou isolamento de capas.' }
 & node tools/test_system_contracts.mjs
 if ($LASTEXITCODE -ne 0) { throw 'Contratos HLS/legenda/URL/budget regrediram.' }
 if (-not $nm) {
