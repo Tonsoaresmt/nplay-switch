@@ -15,6 +15,19 @@ static inline double player_recovery_position(double saved, double reported,
     return reported;
 }
 
+#define PLAYER_RECONNECT_WINDOW_MS 120000u
+#define PLAYER_RECONNECT_MAX_TRIES 12
+
+static inline unsigned player_reconnect_delay(int attempt) {
+    unsigned delay = 1000u << (attempt < 3 ? (attempt < 0 ? 0 : attempt) : 3);
+    return delay;
+}
+
+static inline int player_recovery_terminal_http(long code) {
+    return code == 401 || code == 402 || code == 403 || code == 409 || code == 429 ||
+           code == -51 || code == -58 || code == -60 || code == -77;
+}
+
 #define PLAYER_HLS_STALL_RENEW_MS 12000u
 #define PLAYER_RECOVERY_AUDIO_GRACE_BYTES 8192u
 

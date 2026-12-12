@@ -102,6 +102,7 @@ typedef struct {
     char audio_language[8]; // idioma normalizado ou "und"
     int subtitle_index; // 0=desligada; >0=faixa ativa (1-based)
     int chosen_item_id; // episodio escolhido no painel (EXIT_REASON_NEXT_EPISODE)
+    int paused; // same-episode retry intent; never inherited by another episode
 } PlayerResult;
 
 int player_run(SDL_Renderer *ren, SDL_Joystick *joy, PlayerRequest *request, PlayerResult *result);

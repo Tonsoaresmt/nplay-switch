@@ -1,5 +1,53 @@
 # Continuidade para agentes
 
+## Publicacao .65 AUTORIZADA — 12/12/2026, em preparacao
+
+- Usuario: "investigamais ainda e pode publicar a atualizac". Revisao adicional
+  ampliou testes, sem mudar runtime/NRO:12reaberturas semquadro, wrapUint32,
+  duasquedas com31s estavel entre elas e B durantebackoff passaram. Worker real
+  agora300casos com pthreads, TLS60/77terminal e503recuperavel. Focados passaram.
+- Bateria completa ampliada: build/validate-0.12.65-publish-final3.log APROVADA
+  exit0, SEM SkipMediaFixtures, hash igual antes/depois. Nenhum rebuild depois.
+  Mesma base/build/hash .65 da secao abaixo; nao reconstruir sem necessidade.
+- Publicacao suite1 parou em timeout10s de device_identity; isolado inalterado
+  passou1973ms. Suite2 timeout acumulado20s dos300workers. Mesmos casos divididos
+  em225UI +75transporte porprocesso; delays/assertions/prazo20s preservados.
+  Focado passou; nenhum app/NRO alterado. Suites incompletas nao sao aprovacao.
+- Leitura remota12/12 confirmou branch9d2eb7b igual ao local, latestpublica.64,
+  tag.65 ausente. Backend /api/health saudavel e7e34ed1, mesmo da publicacao.64.
+  Sem necessidade de backend/deploy/conta/DB. Notas docs/RELEASE_0_12_65.md.
+- Depois da suite: commit somente fontes/testes/docs, NUNCA NRO/sidecar. Push
+  semforce; tag do commit do build; draft com assets/hash conferidos; promover
+  latest e verificar APIlatest + download publico integral. Nao promover.63.
+  Publicacao ainda NAO confirmada; hardware/Wi-Fi/NVTEGRA continuam pendentes.
+
+## Queda/retomada .65 — 12/12/2026, SOMENTE LOCAL
+
+- Pedido: corrigir queda no meio do EP, retry zerando e falta de reconexao sem
+  input. Base9d2eb7b/.64 no checkout/branch ativos. Sem trace/obra do incidente.
+- Negativos na base0a2fcff reproduzem limite4 e retry descartando ponto local
+  em favor de completed->0 remoto. Checkpoint agora e por entrada/episodio,
+  conserva ponto/pausa; nao herda em outra obra nem repete GET desnecessario.
+- R2/SID conhecido: ate12refresh/120s compartilhados, backoff1/2/4/8s; sem
+  trocar fonte no meio por queda local. Guard zero/semquadro preservado; seek
+  para tras internoMP4 e confirmadoHLS continuam validos. Auth/quota/TLS/cancel
+  encerram; demais callbacks mantem4porchamada
+  e admissao ambigua nao e repetida. Fonte semretomada nunca autoreinicia em0.
+- test_network_resume novo integrado; completed/entry/countdown ampliados.
+  Focados passaram; C real/HTTP-pipeline-clock fake, alguns pthreads reais.
+  Build ARM64 integral -Werror e bateria completa SEM SkipMediaFixtures passaram.
+  Logs build/build-0.12.65-network-final.log e validate-0.12.65-network-final3.log.
+  NRO24323919B, SHA0b39a03e67a5d52f09bb579dcd0bda42433a3585f6846dd1f346a5b062193502.
+  Hash antes/depois igual; sem rebuild posterior. Candidato .65 nao publicado.
+  Primeira suite interrompida na revisao do seek; segunda parou em warning de
+  harness reutilizado por legendas. Guard TEST_NETWORK_RECOVERY corrigiu apenas
+  teste; terceira suite completa passou. Contrato backend local1c60ef4f.
+- .64 NRO/ELF/NACP/sidecar preservados em build/preserved-0.12.64-published,
+  SHA d8eaaf47c36072fc25f471562300ec5cc081622345a9e4ce0840068295ac6d0d.
+  Relatorio docs/NETWORK_RESUME_2026_12_12.md. Sem backend/DB/deploy/conta/R2,
+  commit/push/tag/release. Sem console/Wi-Fi fisico. Nao prometer todaqueda
+  resolvida; a janela e cooperativa e fonte nao seekable nao ganha seek.
+
 ## Publicacao .64 CONFIRMADA — 10/12/2026
 
 - Usuario respondeu "okay sobe" apos resumo da correcao/validacao local.

@@ -16,8 +16,9 @@ Uint32 SDL_GetTicks(void){return ticks;}
 void SDL_Delay(Uint32 n){ticks+=n;assert(++frames<1000);}
 int SDL_PollEvent(SDL_Event *e){
  if(!mode||emitted)return 0;
+ if(mode==6&&ticks<8000)return 0;
  memset(e,0,sizeof(*e));emitted=1;e->type=SDL_JOYBUTTONDOWN;
- e->jbutton.button=mode==1?JOY_B:mode==2?JOY_MINUS:JOY_A;
+ e->jbutton.button=mode==1||mode==6?JOY_B:mode==2?JOY_MINUS:JOY_A;
  if(mode==4){e->type=SDL_FINGERDOWN;e->tfinger.x=600.f/1280;e->tfinger.y=480.f/720;}
  if(mode==5)e->type=SDL_QUIT;
  return 1;
@@ -37,6 +38,7 @@ static void text_draw(SDL_Renderer*r,const char*s,int a,int b,SDL_Color c,int d)
 static void text_clip(const char*s,int a,int b,SDL_Color c,int d,int e){(void)s;(void)a;(void)b;(void)c;(void)d;(void)e;}
 static void text_center_at(const char*s,int a,int b,int c,SDL_Color d,int e){(void)s;(void)a;(void)b;(void)c;(void)d;(void)e;}
 #include "episode_countdown_actual.inc"
+#include "sequential_restart_actual.inc"
 int main(void){
  cJSON*ep=cJSON_Parse("{\"id\":42,\"title\":\"Next\",\"season\":3,\"episode\":2}");assert(ep);
  Uint32 starts[]={0,100000,UINT32_MAX-1200};
@@ -50,5 +52,13 @@ int main(void){
   assert(prompt_next_episode(ep,NULL)==(input==3));assert(!frames);
  }
  cJSON_Delete(ep);
+ ticks=frames=emitted=0;mode=6;g_running=1;
+ assert(!prompt_sequential_restart("Unsupported source")&&ticks>=8000);
+ for(int input=1;input<=5;input++){
+  ticks=frames=emitted=0;mode=input;g_running=1;
+  assert(prompt_sequential_restart("Unsupported source")== (input==3||input==4));
+  assert(!frames);
+ }
+ puts("PASS unsupported sequential resume: 8s without input never restarts at zero; explicit A/touch only, B/Minus/quit exit.");
  puts("NATIVE AUTOPLAY COUNTDOWN OK: advances with ZERO input after5s, monotonic tick wrap, A immediate, B/Minus/touch/quit cancel; SDL rendering/time simulated.");
 }

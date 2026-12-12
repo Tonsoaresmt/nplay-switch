@@ -1316,7 +1316,6 @@ static void access_expired_to_login(void) {
 // O remux em tempo real nao oferece Range. Se a pessoa voltar antes de o R2
 // ficar pronto, deixe claro que esta fonte so consegue recomecar.
 static int prompt_sequential_restart(const char *title) {
-    Uint32 deadline = SDL_GetTicks() + 4000u;
     while (g_running) {
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
@@ -1330,8 +1329,6 @@ static int prompt_sequential_restart(const char *title) {
                 if (event.tfinger.x > 0.80f && event.tfinger.y < 0.15f) return 0;
             }
         }
-        Uint32 now = SDL_GetTicks();
-        if ((Sint32)(deadline - now) <= 0) return 1;
         SDL_SetRenderDrawColor(gRen, C_BG.r, C_BG.g, C_BG.b, 255);
         SDL_RenderClear(gRen);
         ui_header("NPLAY PLAYER", "Retomada indisponivel nesta fonte", "B Voltar");
@@ -1503,7 +1500,7 @@ static int resolve_open_with_animation(int itemId, const char *title, PlaybackSo
 static int resolve_and_play_resolved(int itemId, char *stable_title, char *stable_subtitle,
                                      char *stable_overview, char *stable_next, int has_next,
                                      PlaybackSource *source, cJSON **prefetched_progress,
-                                     int progress_fetched);
+                                     int progress_fetched, PlaybackRetryCheckpoint *checkpoint);
 // Resolve a fonte e reproduz usando a maquina de estados e PlayerRequest.
 int resolve_and_play_details(int itemId, const char *title, const char *subtitle,
                              const char *overview, const char *next_title, int has_next) {
@@ -1513,16 +1510,18 @@ int resolve_and_play_details(int itemId, const char *title, const char *subtitle
     snprintf(stable_subtitle, sizeof(stable_subtitle), "%s", subtitle ? subtitle : "");
     snprintf(stable_overview, sizeof(stable_overview), "%s", overview ? overview : "");
     snprintf(stable_next, sizeof(stable_next), "%s", next_title ? next_title : "");
+    PlaybackRetryCheckpoint checkpoint = {0};
     while (g_running) {
         PlaybackSource src = {0};
         cJSON *prefetched_progress = NULL;
         int progress_fetched = 0;
         int resolved = resolve_open_with_animation(itemId, stable_title, &src,
-                                                   &prefetched_progress, &progress_fetched);
+                                                   checkpoint.valid ? NULL : &prefetched_progress,
+                                                   &progress_fetched);
         if (resolved < 0) { cJSON_Delete(prefetched_progress); return 0; }
         int rc = resolve_and_play_resolved(itemId, stable_title, stable_subtitle,
                                        stable_overview, stable_next, has_next, &src,
-                                       &prefetched_progress, progress_fetched);
+                                       &prefetched_progress, progress_fetched, &checkpoint);
         cJSON_Delete(prefetched_progress);
         if (rc != PLAYBACK_ENTRY_FAILED || !g_running || g_screen == SC_LOGIN) return rc == PLAYBACK_ENTRY_FAILED ? 0 : rc;
         diag_player_event("episodes", "opening-failed", "item=%d", itemId);
@@ -1537,7 +1536,7 @@ int resolve_and_play_details(int itemId, const char *title, const char *subtitle
 static int resolve_and_play_resolved(int itemId, char *stable_title, char *stable_subtitle,
                                      char *stable_overview, char *stable_next, int has_next,
                                      PlaybackSource *source, cJSON **prefetched_progress,
-                                     int progress_fetched) {
+                                     int progress_fetched, PlaybackRetryCheckpoint *checkpoint) {
     PlaybackSource src = *source;
     // Itens de episodio abertos pela Home/Historico nem sempre carregam antes o
     // detalhe completo da serie. A resposta de /stream ainda conhece temporada
@@ -1581,7 +1580,7 @@ static int resolve_and_play_resolved(int itemId, char *stable_title, char *stabl
         int completed = 0;
         cJSON *pr = *prefetched_progress;
         *prefetched_progress = NULL;
-        if (!progress_fetched) {
+        if (!progress_fetched && !checkpoint->valid) {
             // Fallback raro: a thread paralela nao pode ser criada.
             char p[96]; snprintf(p, sizeof(p), "/api/sync/progress/%d", itemId);
             int cancelled = 0;
@@ -1606,10 +1605,21 @@ static int resolve_and_play_resolved(int itemId, char *stable_title, char *stabl
             cJSON_Delete(pr);
         }
         start = playback_resume_position(start, completed);
-        if (!completed && start > 10 && src.sequential_stream && !src.restart_seek) {
-            if (!prompt_sequential_restart(stable_title)) return 0;
+        // A displayed point in this invocation is authoritative for a retry,
+        // including explicit seek-to-zero. Remote completion only resets NEW plays.
+        if (checkpoint->valid) { start = checkpoint->position; completed = 0; }
+        if (checkpoint->valid && start > 0 && src.sequential_stream && !src.restart_seek) {
+            if (src.session_id > 0) api_stop_session_cancel(src.session_id, NULL);
+            toast("Esta fonte nao permite retomar. Seu ponto foi preservado; tente outra fonte.");
+            return PLAYBACK_ENTRY_FAILED;
+        }
+        if (!checkpoint->valid && !completed && start > 10 && src.sequential_stream && !src.restart_seek) {
+            if (!prompt_sequential_restart(stable_title)) {
+                if (src.session_id > 0) api_stop_session_cancel(src.session_id, NULL);
+                return 0;
+            }
             start = 0;
-        } else if (!completed && start > 10) {
+        } else if (!checkpoint->valid && !completed && start > 10) {
             int choice = prompt_resume_playback(stable_title, (int)start);
             if (choice < 0) { if (src.session_id > 0) api_stop_session_cancel(src.session_id, NULL); return 0; }
             if (choice == 0) start = 0;
@@ -1633,6 +1643,7 @@ static int resolve_and_play_resolved(int itemId, char *stable_title, char *stabl
         req.season = src.season;
         req.episode = src.episode;
         req.start_sec = start;
+        req.start_paused = checkpoint->valid && checkpoint->paused;
         req.audio_pref = g_next_audio_pref_override >= 0 ? g_next_audio_pref_override : g_pref_audio;
         req.audio_pref_explicit = g_next_audio_pref_explicit;
         req.audio_hint = g_next_audio_hint;
@@ -1670,6 +1681,7 @@ static int resolve_and_play_resolved(int itemId, char *stable_title, char *stabl
         if (g_tab == TAB_DOWNLOADS) load_history();
         
         if (run_rc < 0 && res.reason != EXIT_REASON_USER) {
+            playback_retry_capture(checkpoint, res.position, res.presented_frame, res.paused);
             if (player_last_error_access_expired()) {
                 access_expired_to_login();
                 return 0;

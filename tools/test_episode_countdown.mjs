@@ -6,6 +6,10 @@ const start=main.indexOf('static int prompt_next_episode(cJSON *episode, cJSON *
 const end=main.indexOf('static void fetch_episode_context(',start);
 if(start<0||end<start)throw Error('Review native countdown extraction');
 mkdirSync('build',{recursive:true});writeFileSync('build/episode_countdown_actual.inc',main.slice(start,end));
+const sequential=main.indexOf('static int prompt_sequential_restart(const char *title) {');
+const sequentialEnd=main.indexOf('// A resolucao da API',sequential);
+if(sequential<0||sequentialEnd<sequential)throw Error('Review explicit sequential restart extraction');
+writeFileSync('build/sequential_restart_actual.inc',main.slice(sequential,sequentialEnd));
 const exe=resolve('build/test_episode_countdown.exe');
 let r=spawnSync(process.env.HOST_CC||'gcc',['-std=c11','-Wall','-Wextra','-Werror','-Iinclude','-Ibuild','-Itools/host-stubs',
  'tools/episode_countdown_host.c','source/cJSON.c','-o',exe],{encoding:'utf8',windowsHide:true,timeout:30000});

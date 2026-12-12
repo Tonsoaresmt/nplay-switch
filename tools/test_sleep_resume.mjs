@@ -25,5 +25,9 @@ writeFileSync('build/recovery_lifecycle.inc',player.slice(worker,workerEnd));
 const uiExe=resolve('build/test_recovery_lifecycle.exe');
 r=spawnSync(process.env.HOST_CC||'gcc',['-std=c11','-Wall','-Wextra','-Werror','-pthread','-D__SWITCH__','-ffunction-sections','-fdata-sections','-Wl,--gc-sections','-Itools/sleep-stubs','-Itools/host-stubs','-Iinclude','-Ibuild','source/player_lifecycle.c','source/api.c','source/playback_restart.c','source/hot_subtitles.c','source/hls_manifest.c','source/cJSON.c','tools/recovery_lifecycle_host.c','-lm','-o',uiExe],{encoding:'utf8',windowsHide:true,timeout:30000});
 if(r.status!==0)throw Error(r.stderr||r.error?.message);
-r=spawnSync(uiExe,[],{encoding:'utf8',windowsHide:true,timeout:20000});process.stdout.write(r.stdout||'');
-if(r.status!==0)throw Error(r.stderr||r.error?.message);
+// Preserve the original 225-case process budget. Extra transport classification
+// cases run separately; same assertions/delays, no increased timeout or skips.
+for(const args of [[],['--transport']]) {
+ r=spawnSync(uiExe,args,{encoding:'utf8',windowsHide:true,timeout:20000});process.stdout.write(r.stdout||'');
+ if(r.status!==0)throw Error(r.stderr||r.error?.message);
+}

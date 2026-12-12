@@ -1556,8 +1556,7 @@ static int player_recovery_thread(void *userdata) {
     if (job->rc != 0) {
         job->access_expired = api_last_error_access_expired();
         long code = api_last_error_http_code();
-        job->terminal_failure = job->rc == -3 || code == 401 || code == 402 ||
-                                code == 403 || code == 409 || code == 429;
+        job->terminal_failure = job->rc == -3 || player_recovery_terminal_http(code);
         const char *error = api_last_error();
         if (error && error[0])
             snprintf(job->error, sizeof(job->error), "%s", error);
@@ -5024,6 +5023,8 @@ int player_run(SDL_Renderer *ren, SDL_Joystick *joy, PlayerRequest *request, Pla
     SubtitleChoice last_subtitle_choice = {0};
     int controlled_restarts = 0;
     int resume_recovery = 0;
+    int network_window_active = 0, network_attempts = 0;
+    Uint32 network_window_started = 0;
     int pause_intent = request->start_paused != 0;
     char last_audio_language[8] = "";
     PlaybackSource active = request->playback;
@@ -5122,6 +5123,8 @@ int player_run(SDL_Renderer *ren, SDL_Joystick *joy, PlayerRequest *request, Pla
 
         if (rc == PLAYER_RESTART_SEEK || rc == PLAYER_RESTART_TRACK) {
             resume_recovery = 0;
+            network_window_active = 0;
+            network_attempts = 0;
             current_pos = player_recovery_position(current_pos, out_pos,
                 presented_frame, rc == PLAYER_RESTART_SEEK);
             attempt_start = current_pos;
@@ -5185,12 +5188,21 @@ int player_run(SDL_Renderer *ren, SDL_Joystick *joy, PlayerRequest *request, Pla
                                   retry_count);
                 retry_count = 0;
                 resume_recovery = 0;
+                network_window_active = 0;
+                network_attempts = 0;
+            }
+            int network_recovery = recoverable && ever_presented_frame && !resume_recovery;
+            if (network_recovery && !network_window_active) {
+                network_window_active = 1;
+                network_window_started = SDL_GetTicks();
+                network_attempts = 0;
             }
             int startup_failure = !presented_frame;
             // Na abertura, tentativa 0 renova a mesma sessao e tentativa 1 usa
             // fallback_cb para trocar a fonte. Limite 1 encerrava antes do
             // fallback e deixava qualquer ponteiro R2 404 sem alternativa.
             int retry_limit = startup_failure ? 2 : 3;
+            if (network_recovery) retry_limit = PLAYER_RECONNECT_MAX_TRIES;
             if (!recoverable || retry_count >= retry_limit || !request->renew_cb) {
                 result->reason = EXIT_REASON_ERROR;
                 result->final_state = PLAYER_ERROR;
@@ -5201,12 +5213,26 @@ int player_run(SDL_Renderer *ren, SDL_Joystick *joy, PlayerRequest *request, Pla
             PlaybackSource renewed = {0};
             int renewed_ok = 0;
             int recovery_cancelled = 0;
-            int use_fallback = !resume_recovery && retry_count == 1 && request->fallback_cb;
+            // A local Wi-Fi outage is not evidence that the current source is
+            // bad. Keep renewing it after playback; an absent alternative must
+            // not terminate recovery of a valid, already-playing episode.
+            int use_fallback = !ever_presented_frame && !resume_recovery &&
+                               retry_count == 1 && request->fallback_cb;
             int max_renew_tries = use_fallback ? 1 : 4;
+            // Only a known R2 SID has the repeat-safe refresh contract. Other
+            // admission callbacks keep their existing per-call retry budget.
+            if (network_recovery && active.delivery == DELIVERY_R2 && active.session_id > 0)
+                max_renew_tries = PLAYER_RECONNECT_MAX_TRIES;
+            if (network_recovery) nplay_curl_avio_pool_clear(); // Internal workers have joined.
             PlayerRenewCallback recovery_cb = use_fallback ? request->fallback_cb : request->renew_cb;
             diag_player_event("recover", use_fallback ? "fallback-begin" : "renew-begin",
                               "retry=%d max=%d", retry_count, max_renew_tries);
             for (int renew_try = 0; renew_try < max_renew_tries && !renewed_ok; renew_try++) {
+                if (network_recovery) {
+                    if (network_attempts >= PLAYER_RECONNECT_MAX_TRIES ||
+                        SDL_GetTicks() - network_window_started >= PLAYER_RECONNECT_WINDOW_MS) break;
+                    network_attempts++;
+                }
                 char detail[96];
                 if (use_fallback) snprintf(detail, sizeof(detail), "A fonte atual nao respondeu. Buscando alternativa...");
                 else snprintf(detail, sizeof(detail), "Reconectando com seguranca...  %d/%d", renew_try + 1, max_renew_tries);
@@ -5240,9 +5266,12 @@ int player_run(SDL_Renderer *ren, SDL_Joystick *joy, PlayerRequest *request, Pla
                     continue; // Bounded retry; stale descriptor was discarded after join.
                 }
                 if (use_fallback) break;
+                if (renew_try + 1 == max_renew_tries) break;
                 Uint32 wait_start = SDL_GetTicks();
                 int cancelled = 0;
-                while (SDL_GetTicks() - wait_start < (Uint32)(1000 + renew_try * 1000)) {
+                Uint32 delay = network_recovery ? player_reconnect_delay(renew_try) : (Uint32)(1000 + renew_try * 1000);
+                while (SDL_GetTicks() - wait_start < delay &&
+                       (!network_recovery || SDL_GetTicks() - network_window_started < PLAYER_RECONNECT_WINDOW_MS)) {
                     SDL_Event event;
                     while (SDL_PollEvent(&event)) {
                         if (event.type == SDL_QUIT ||
@@ -5302,6 +5331,7 @@ int player_run(SDL_Renderer *ren, SDL_Joystick *joy, PlayerRequest *request, Pla
     snprintf(result->audio_language, sizeof(result->audio_language), "%s", last_audio_language);
     result->subtitle_index = last_subtitle;
     result->presented_frame = ever_presented_frame;
+    result->paused = pause_intent;
 
     SDL_AtomicSet(&hb.current_pos, (int)current_pos);
     SDL_AtomicSet(&hb.duration, (int)dur);

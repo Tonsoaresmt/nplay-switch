@@ -125,6 +125,7 @@ static cJSON*ui_request_get(SDL_Renderer*r,const char*p,int*running,int*cancelle
 static long ui_send(const char*p,const char*m,const char*b){assert(!strcmp(p,"/api/stream/session/9/stop") && !strcmp(m,"POST") && !strcmp(b,"{}"));stop_calls++;return 200;}
 static int progress_guard(cJSON**prefetched_progress,int progress_fetched,double*position,int*done){
  int itemId=42;PlaybackSource src={.session_id=9};
+ PlaybackRetryCheckpoint local_checkpoint={0},*checkpoint=&local_checkpoint;(void)checkpoint;
 #include "playback_progress_guard.inc"
  *position=start;*done=completed;return 1;
 }

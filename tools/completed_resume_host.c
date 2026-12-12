@@ -1,4 +1,5 @@
 #include "cJSON.h"
+#include "playback_entry.h"
 #include <assert.h>
 #include <math.h>
 #include <stdio.h>
@@ -6,6 +7,7 @@
 #include "playback_resume.h"
 #endif
 static cJSON *fixture;
+static PlaybackRetryCheckpoint retry_checkpoint;
 static int prompts, restart_prompts, decision = 1, cancelled_request, g_running = 1;
 static void *gRen;
 static int jint(cJSON *obj, const char *key) {
@@ -24,12 +26,14 @@ static int prompt_sequential_restart(const char *title) {
     (void)title; restart_prompts++; return decision;
 }
 static int api_stop_session_cancel(int sid,void*cancel) { (void)sid;(void)cancel;return 0; }
+static void toast(const char *message){assert(message);}
 static double direct(int itemId) {
     const char *stable_title = "The Big Bang Theory";
 #include "completed_resume_direct.inc"
     return start;
 }
 static double resolved(int sequential) {
+    PlaybackRetryCheckpoint *checkpoint=&retry_checkpoint;(void)checkpoint;
     const char *stable_title = "The Big Bang Theory";
     struct { int sequential_stream, session_id, restart_seek; } src = {sequential!=0, 7, sequential==2};
     double start = 0;
@@ -39,6 +43,7 @@ static double resolved(int sequential) {
     return start;
 }
 int main(void) {
+    (void)toast;
     const char *cases[] = {
       "{\"progress\":{\"position_seconds\":1320,\"duration_seconds\":1320,\"completed\":1}}",
       "{\"progress\":{\"position_seconds\":1250,\"duration_seconds\":1320,\"completed\":true}}",
@@ -66,6 +71,15 @@ int main(void) {
     decision = 0; assert(direct(17) == 0 && resolved(0) == 0);
     decision = -1; assert(direct(17) == 0 && resolved(0) == 0);
     cJSON_Delete(fixture);
+#ifndef BASELINE_COMPLETED_RESUME
+    fixture=cJSON_Parse("{\"progress\":{\"position_seconds\":0,\"completed\":true}}");
+    playback_retry_capture(&retry_checkpoint,3060,1,1);prompts=restart_prompts=0;
+    assert(resolved(0)==3060&&resolved(2)==3060&&!prompts&&!restart_prompts);
+    assert(resolved(1)==PLAYBACK_ENTRY_FAILED&&!restart_prompts); // Never restart unsupported retry at zero.
+    playback_retry_capture(&retry_checkpoint,0,1,0);assert(resolved(0)==0&&!prompts);
+    playback_retry_capture(&retry_checkpoint,NAN,1,0);assert(retry_checkpoint.valid&&retry_checkpoint.position==0);
+    retry_checkpoint=(PlaybackRetryCheckpoint){0};assert(resolved(0)==0);cJSON_Delete(fixture);
+#endif
 #if __has_include("playback_resume.h")
     assert(playback_resume_position(NAN, 0) == 0);
     assert(playback_resume_position(INFINITY, 0) == 0);

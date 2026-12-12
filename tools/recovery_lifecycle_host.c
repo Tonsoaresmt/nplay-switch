@@ -1,5 +1,6 @@
 typedef struct SDL_Joystick SDL_Joystick;
 #include "player.h"
+#include "player_recovery.h"
 #include "player_lifecycle.h"
 #include "net.h"
 #include <switch.h>
@@ -46,6 +47,7 @@ static void player_error_message(const char*m){snprintf(error_text,sizeof(error_
 void diag_network_event(const char*m,const char*p,long c,unsigned ms,size_t b){(void)m;(void)p;(void)c;(void)ms;(void)b;}
 long net_request_timeout_cancel(const char*u,const char*m,const char*b,const char*t,struct membuf*out,const char**err,long c,long a,SDL_atomic_t*cancel){
  (void)u;(void)m;(void)b;(void)t;(void)c;(void)a;(void)cancel;*err=NULL;
+ if(mode>=9){*err="Injected transport/HTTP failure";return mode==9?-60:mode==10?-77:503;}
  const char*s="{\"error\":\"Acesso expirado\",\"reason\":\"expired\"}";out->len=strlen(s);out->data=malloc(out->len+1);assert(out->data);memcpy(out->data,s,out->len+1);return 401;
 }
 void membuf_free(struct membuf*b){free(b->data);b->data=NULL;}
@@ -56,15 +58,16 @@ long net_request_timeout(const char*u,const char*m,const char*b,const char*t,str
 static int callback(const PlaybackSource*a,PlaybackSource*b,SDL_atomic_t*c,void*u){
  (void)u;SDL_Delay(30);
  if(mode==3)return -3;
- if(mode==4)return api_refresh_playback_cancel(a,c,b);
+ if(mode==4||mode>=9)return api_refresh_playback_cancel(a,c,b);
  // Deliberately simulate a late response that ignores cancellation.
  *b=*a;b->session_id=78;snprintf(b->play_url,sizeof(b->play_url),"https://fixture.test/new");return 0;
 }
-int main(void){
+int main(int argc,char **argv){
+ int transport_only=argc==2&&!strcmp(argv[1],"--transport");
  PlaybackSource a={.item_id=42,.session_id=77,.delivery=DELIVERY_R2};
  snprintf(a.play_url,sizeof(a.play_url),"https://fixture.test/old");
- const int expected[]={0,2,1,-3,-2,-1,1,1,2};
- for(int cycle=0;cycle<25;cycle++)for(mode=0;mode<9;mode++){
+ const int expected[]={0,2,1,-3,-2,-1,1,1,2,-3,-3,-1};
+ for(int cycle=0;cycle<25;cycle++)for(mode=transport_only?9:0;mode<(transport_only?12:9);mode++){
   player_lifecycle_begin();event_sent=draws=0;PlaybackSource b={.session_id=991};
   int before=joins;int rc=player_recovery_call(NULL,NULL,"Fixture","Retomando","Teste",callback,&a,&b,NULL);
   assert(rc==expected[mode]);assert(joins==before+(mode!=5));
@@ -72,5 +75,6 @@ int main(void){
   if(mode==4)assert(strstr(error_text,"Acesso expirado"));
   player_lifecycle_end();assert(!hook);
  }
- puts("PASS actual recovery UI/worker + pthread: 225 resolutions, late HOME response discarded after join, B/touch/quit cancel, terminal and expired denials, thread OOM, wake at join; no dangling output.");
+ if(transport_only)puts("PASS actual recovery transport worker + pthread: 75 resolutions, TLS60/77 terminal versus HTTP503 retryable; same 30ms delayed callback and joined output.");
+ else puts("PASS actual recovery UI/worker + pthread: 225 resolutions, late HOME response discarded after join, B/touch/quit cancel, terminal and expired denials, thread OOM, wake at join; no dangling output.");
 }
