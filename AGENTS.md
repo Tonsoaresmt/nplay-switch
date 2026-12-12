@@ -1,6 +1,18 @@
 # Continuidade para agentes
 
-## Publicacao .65 AUTORIZADA — 12/12/2026, em preparacao
+## Publicacao .65 CONFIRMADA — 12/12/2026
+
+- v0.12.65 PUBLICA/LATEST, nao draft/prerelease. Release479490377 publicada
+  12/12/2026 13:19:31UTC (10:19:31Brasilia). Tag/buildcommit
+  02949572fcf3a92064098d49cdda16b996511bec. Push branch/tag semforce; main intacto.
+- Draft: API por tag retornou404; listagem autenticada confirmou ID correto.
+  Metadata por ID, tag remota e download INTEGRAL autenticado conferidos antes
+  de promover. Depois: APIlatest e download INTEGRAL publico SEMautenticacao
+  conferidos, NRO24323919B/SHA0b39a03e67a5d52f09bb579dcd0bda42433a3585f6846dd1f346a5b062193502,
+  checksum76B igual. Provas build/release-0.12.65-{draft,public}-check ignoradas.
+  Atualizador pode detectar.65. Nenhum runtime/rebuild apos suite/aprovacao.
+  .63 continua draft preservada; nao promover por instrucoes historicas.
+  URL https://github.com/Tonsoaresmt/nplay-switch/releases/tag/v0.12.65
 
 - Usuario: "investigamais ainda e pode publicar a atualizac". Revisao adicional
   ampliou testes, sem mudar runtime/NRO:12reaberturas semquadro, wrapUint32,
@@ -16,10 +28,10 @@
 - Leitura remota12/12 confirmou branch9d2eb7b igual ao local, latestpublica.64,
   tag.65 ausente. Backend /api/health saudavel e7e34ed1, mesmo da publicacao.64.
   Sem necessidade de backend/deploy/conta/DB. Notas docs/RELEASE_0_12_65.md.
-- Depois da suite: commit somente fontes/testes/docs, NUNCA NRO/sidecar. Push
+- Processo executado: commit somente fontes/testes/docs, NUNCA NRO/sidecar. Push
   semforce; tag do commit do build; draft com assets/hash conferidos; promover
   latest e verificar APIlatest + download publico integral. Nao promover.63.
-  Publicacao ainda NAO confirmada; hardware/Wi-Fi/NVTEGRA continuam pendentes.
+  Publicacao confirmada acima; hardware/Wi-Fi/NVTEGRA continuam pendentes.
 
 ## Queda/retomada .65 — 12/12/2026, SOMENTE LOCAL
 

@@ -1,4 +1,4 @@
-# Queda no meio do episodio e ponto de retomada — candidato 0.12.65
+# Queda no meio do episodio e ponto de retomada — 0.12.65 publicada
 
 Data: 12/12/2026. Base `9d2eb7b`, runtime publicado .64 em `0a2fcff`.
 Checkout `.codex-tmp/switch-access-expiry`, branch `codex/switch-player-hardening`.
@@ -97,7 +97,7 @@ verificado na publicacao .64. Branch remota igual a base local9d2eb7b; latest.64
 
 .64 original preservada em `build/preserved-0.12.64-published/`, SHA
 `d8eaaf47c36072fc25f471562300ec5cc081622345a9e4ce0840068295ac6d0d`.
-Candidato .65 somente local. Build ARM64 integral `make -B -j4`, com `-Werror`,
+Build ARM64 integral `make -B -j4`, com `-Werror`,
 aprovado: `build/build-0.12.65-network-final.log`. Bateria completa aprovada com
 `validate_release.ps1 -SkipBuild`, SEM `SkipMediaFixtures`:
 `build/validate-0.12.65-network-final3.log`. Inclui55casos de midia real em6perfis,
@@ -116,9 +116,23 @@ outro teste de legendas reutiliza o prefixo do mesmo harness. A definicao foi
 isolada com `TEST_NETWORK_RECOVERY`, sem alterar o app/NRO; a terceira bateria
 completa acima passou. As rodadas incompletas nao sao provas de aprovacao.
 Sem mudanca de backend/conta/DB/R2/deploy. Publicacao .65 agora autorizada pelo
-usuario; notas `docs/RELEASE_0_12_65.md`. Codigo e artefatos prontos para envio.
-Ainda nao anunciar disponibilidade antes
-de confirmar a release e o download publico.
+usuario; notas `docs/RELEASE_0_12_65.md`.
+
+## Publicacao confirmada
+
+v0.12.65 publica/latest, nao draft/prerelease, release479490377. Publicada em
+12/12/2026 13:19:31UTC (10:19:31Brasilia). Tag no commit do build
+`02949572fcf3a92064098d49cdda16b996511bec`; branch/tag enviados semforce.
+
+O endpoint por tag retornou404 enquanto draft; listagem autenticada identificou
+o ID, e a consulta por ID confirmou tag/commit/assets. Download integral do
+draft conferido ANTES da promocao. Depois da promocao, APIlatest e download
+integral publico SEMautenticacao confirmaram tamanho/hash/sidecar iguais ao NRO
+validado. Provas ignoradas em `build/release-0.12.65-draft-check/` e
+`build/release-0.12.65-public-check/`. Nenhum runtime/rebuild posterior. .63 draft
+preservada. Atualizador pode detectar .65; isto nao substitui teste no console.
+
+https://github.com/Tonsoaresmt/nplay-switch/releases/tag/v0.12.65
 
 ## Teste no Switch
 
